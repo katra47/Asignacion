@@ -20,7 +20,9 @@ export function useEvolutivoFiltrado() {
     if (!silencioso) setCargando(true)
     setError('')
     try {
-      const nueva = cambio ? await guardarFiltros(cambio) : await leerFiltros()
+      const respuestaConfig = cambio ? await guardarFiltros(cambio) : await leerFiltros()
+      const regiones = respuestaConfig.regiones.filter(r => r.valor.startsWith('id:'))
+      const nueva = {...respuestaConfig, regiones, filtros:{...respuestaConfig.filtros, region:regiones.some(r=>r.valor===respuestaConfig.filtros.region)?respuestaConfig.filtros.region:''}}
       const respuesta = await leerHistoricoFiltrado(nueva.filtros)
       if (peticion !== ultimaPeticion.current) return // llegó una consulta más nueva
       cache = { config: nueva, filas: respuesta.filas, ultimaFecha: respuesta.ultimaFecha }
@@ -40,7 +42,7 @@ export function useEvolutivoFiltrado() {
 export default function FiltrosEvolutivo({ config, cargando, actualizar }) {
   if (!config) return null
   return <div className="evo-filtros">
-    <label>Región<select disabled={cargando} value={config.filtros.region} onChange={e => actualizar({...config.filtros, region:e.target.value})}>
+    <label>ID de región<select disabled={cargando} value={config.filtros.region} onChange={e => actualizar({...config.filtros, region:e.target.value})}>
       <option value="">Todas las regiones</option>
       {config.regiones.map(r => <option key={r.valor} value={r.valor}>{r.nombre}</option>)}
     </select></label>
@@ -49,6 +51,6 @@ export default function FiltrosEvolutivo({ config, cargando, actualizar }) {
       {config.tipos.map(t => <option key={t.valor} value={t.valor}>{t.nombre}</option>)}
     </select></label>
     <button type="button" disabled={cargando} onClick={() => actualizar()}>Actualizar filtros</button>
-    <small>Configuración compartida entre usuarios.</small>
+    <small>Configuración compartida entre usuarios. Las regiones se obtienen de la columna ID Región del Excel.</small>
   </div>
 }
