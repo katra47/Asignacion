@@ -255,3 +255,17 @@
   outline: 2px solid #0086bc;
   outline-offset: -2px;
 }
+.evo-contenedor, .evo-tabla-contenedor, .evo-grafico { box-sizing: border-box; min-width: 0; max-width: 100%; }
+.evo-encabezado > div { min-width: 0; overflow-wrap: anywhere; }
+@media(max-width:1200px) and (min-width:1101px){ .evo-graficos-grid{grid-template-columns:1fr} .evo-grafico{min-height:0} .evo-grafico-svg{max-width:340px;align-self:center} }
+@media(max-width:700px){
+ .evo-encabezado { gap: 12px; margin-bottom: 16px; }
+ .evo-contenedor .evo-boton { min-height: 44px; }
+ .evo-encabezado .evo-boton { width: 100%; box-sizing: border-box; }
+ .evo-contenido { gap: 18px; }
+ .evo-graficos-grid { gap: 12px; }
+ .evo-grafico { min-height: 0; padding: 12px; }
+ .evo-grafico-svg { margin: 12px auto 0; }
+ .evo-tabla td { font-size: 12px; overflow-wrap: anywhere; }
+ .evo-tabla td:last-child { width: auto; min-width: 70px; white-space: nowrap; }
+}
