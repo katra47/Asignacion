@@ -4,3 +4,5 @@
 .evo-filtros button{padding:10px;border:1px solid #94bcd4;border-radius:6px;background:white;color:#2476ad;cursor:pointer}
 .evo-filtros small{grid-column:1/-1;color:#64748b}
 @media(max-width:700px){.evo-filtros{grid-template-columns:1fr}}
+
+.evo-multi{min-width:0;position:relative;font-size:13px}.evo-multi strong{display:block;margin-bottom:6px}.evo-multi summary{padding:10px;border:1px solid #cbd5e1;border-radius:6px;background:white;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.evo-multi-list{position:absolute;top:100%;left:0;right:0;z-index:20;max-height:260px;overflow:auto;background:white;border:1px solid #cbd5e1;border-radius:6px;box-shadow:0 4px 12px #163f5422;padding:8px}.evo-filtros .evo-multi-list label{flex-direction:row;align-items:center;padding:7px;cursor:pointer;font-weight:400}.evo-multi-list input{accent-color:#0086bc;flex-shrink:0}.evo-filtros .evo-filtro-aviso{color:#a35d08}
