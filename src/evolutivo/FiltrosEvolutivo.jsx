@@ -1,56 +1,44 @@
-import { useEffect, useRef, useState } from 'react'
-import { leerFiltros, guardarFiltros, leerHistoricoFiltrado } from '../api'
+import {useEffect,useRef,useState} from 'react'
+import {leerFiltros,guardarFiltros,leerHistoricoFiltrado} from '../api'
 import './FiltrosEvolutivo.css'
-
-// Último resultado consultado. Al volver a esta pantalla se muestra al instante
-// y se refresca en segundo plano, sin pantalla de carga.
-let cache = null
-
-export function limpiarCacheEvolutivo() { cache = null }
-
-export function useEvolutivoFiltrado() {
-  const [config, setConfig] = useState(cache?.config ?? null)
-  const [filas, setFilas] = useState(cache?.filas ?? [])
-  const [ultimaFecha, setUltimaFecha] = useState(cache?.ultimaFecha ?? null)
-  const [cargando, setCargando] = useState(!cache)
-  const [error, setError] = useState('')
-  const ultimaPeticion = useRef(0)
-  async function actualizar(cambio, silencioso = false) {
-    const peticion = ++ultimaPeticion.current
-    if (!silencioso) setCargando(true)
-    setError('')
-    try {
-      const respuestaConfig = cambio ? await guardarFiltros(cambio) : await leerFiltros()
-      const regiones = respuestaConfig.regiones.filter(r => r.valor.startsWith('id:'))
-      const nueva = {...respuestaConfig, regiones, filtros:{...respuestaConfig.filtros, region:regiones.some(r=>r.valor===respuestaConfig.filtros.region)?respuestaConfig.filtros.region:''}}
-      const respuesta = await leerHistoricoFiltrado(nueva.filtros)
-      if (peticion !== ultimaPeticion.current) return // llegó una consulta más nueva
-      cache = { config: nueva, filas: respuesta.filas, ultimaFecha: respuesta.ultimaFecha }
-      setConfig(nueva)
-      setFilas(respuesta.filas)
-      setUltimaFecha(respuesta.ultimaFecha)
-    } catch (e) {
-      if (!silencioso && peticion === ultimaPeticion.current) setError(e.message)
-    } finally {
-      if (peticion === ultimaPeticion.current) setCargando(false)
-    }
-  }
-  useEffect(() => { actualizar(undefined, Boolean(cache)) }, [])
-  return { config, filas, ultimaFecha, cargando, error, actualizar }
+let cache=null
+export function limpiarCacheEvolutivo(){cache=null}
+const lista=v=>Array.isArray(v)?v:v?[v]:[]
+export function useEvolutivoFiltrado(){
+ const [config,setConfig]=useState(cache?.config??null),[filas,setFilas]=useState(cache?.filas??[]),[ultimaFecha,setUltimaFecha]=useState(cache?.ultimaFecha??null),[cargando,setCargando]=useState(!cache),[error,setError]=useState(''),[aviso,setAviso]=useState(cache?.aviso??'')
+ const peticion=useRef(0)
+ async function actualizar(cambio,silencioso=false){
+  const id=++peticion.current
+  if(!silencioso)setCargando(true)
+  setError('')
+  try{
+   const r=cambio?await guardarFiltros(cambio):await leerFiltros()
+   const regiones=r.regiones.filter(x=>x.valor.startsWith('id:'))
+   const nueva={...r,regiones,filtros:{region:lista(r.filtros.region).filter(v=>regiones.some(x=>x.valor===v)),tipoTrabajo:lista(r.filtros.tipoTrabajo)}}
+   const respuesta=await leerHistoricoFiltrado(nueva.filtros)
+   if(id!==peticion.current)return
+   const nota=respuesta.fechasSinBase?.length?'Para combinar filtros, reprocesa las fechas anteriores: '+respuesta.fechasSinBase.join(', '):''
+   cache={config:nueva,filas:respuesta.filas,ultimaFecha:respuesta.ultimaFecha,aviso:nota}
+   setConfig(nueva);setFilas(respuesta.filas);setUltimaFecha(respuesta.ultimaFecha);setAviso(nota)
+  }catch(e){if(id===peticion.current)setError(e.message)}finally{if(id===peticion.current)setCargando(false)}
+ }
+ useEffect(()=>{actualizar(undefined,Boolean(cache))},[])
+ return {config,filas,ultimaFecha,cargando,error,aviso,actualizar}
 }
-
-export default function FiltrosEvolutivo({ config, cargando, actualizar }) {
-  if (!config) return null
-  return <div className="evo-filtros">
-    <label>ID de región<select disabled={cargando} value={config.filtros.region} onChange={e => actualizar({...config.filtros, region:e.target.value})}>
-      <option value="">Todas las regiones</option>
-      {config.regiones.map(r => <option key={r.valor} value={r.valor}>{r.nombre}</option>)}
-    </select></label>
-    <label>Tipo de trabajo<select disabled={cargando} value={config.filtros.tipoTrabajo} onChange={e => actualizar({...config.filtros, tipoTrabajo:e.target.value})}>
-      <option value="">Todos los tipos de trabajo</option>
-      {config.tipos.map(t => <option key={t.valor} value={t.valor}>{t.nombre}</option>)}
-    </select></label>
-    <button type="button" disabled={cargando} onClick={() => actualizar()}>Actualizar filtros</button>
-    <small>Configuración compartida entre usuarios. Las regiones se obtienen de la columna ID Región del Excel.</small>
-  </div>
+function Multi({titulo,opciones,valor,onChange,disabled,todos}){
+ const seleccion=lista(valor)
+ return <div className="evo-multi"><strong>{titulo}</strong><details><summary>{seleccion.length?opciones.filter(o=>seleccion.includes(o.valor)).map(o=>o.nombre).join(', '):todos}</summary><div className="evo-multi-list"><label><input type="checkbox" disabled={disabled} checked={!seleccion.length} onChange={()=>onChange([])}/>{todos}</label>{opciones.map(o=><label key={o.valor}><input type="checkbox" disabled={disabled} checked={seleccion.includes(o.valor)} onChange={e=>onChange(e.target.checked?[...seleccion,o.valor]:seleccion.filter(v=>v!==o.valor))}/>{o.nombre}</label>)}</div></details></div>
+}
+export default function FiltrosEvolutivo({config,cargando,actualizar,aviso}){
+ const [draft,setDraft]=useState(null)
+ useEffect(()=>{setDraft(null)},[config])
+ if(!config)return null
+ const f=draft||config.filtros
+ return <div className="evo-filtros">
+ <Multi titulo="ID de región" opciones={config.regiones} valor={f.region} todos="Todas las regiones" disabled={cargando} onChange={v=>setDraft({...f,region:v})}/>
+ <Multi titulo="Tipo de trabajo" opciones={config.tipos} valor={f.tipoTrabajo} todos="Todos los tipos de trabajo" disabled={cargando} onChange={v=>setDraft({...f,tipoTrabajo:v})}/>
+ <button type="button" disabled={cargando} onClick={()=>actualizar(draft||undefined)}>Actualizar filtros</button>
+ <small>Selecciona varias opciones y pulsa Actualizar filtros. Sin selección se incluyen todas. Configuración compartida entre usuarios.</small>
+ {aviso&&<small role="status" className="evo-filtro-aviso">{aviso}</small>}
+ </div>
 }
