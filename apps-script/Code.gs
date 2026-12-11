@@ -25,11 +25,12 @@ const ACCIONES = {
   leerFiltros,
   guardarFiltros,
   leerHistoricoFiltrado,
+  consultarEvolutivo,
   leerTablasAnalisis,
   guardarTablaAnalisis,
   eliminarTablaAnalisis,
 }
-const ACCIONES_QUE_ESCRIBEN = ['iniciarDetalle', 'bloqueDetalle', 'finalizarDetalle', 'guardarHistorico', 'guardarAnalisis', 'guardarFiltros', 'guardarTablaAnalisis', 'eliminarTablaAnalisis']
+const ACCIONES_QUE_ESCRIBEN = ['iniciarDetalle', 'bloqueDetalle', 'finalizarDetalle', 'guardarHistorico', 'guardarAnalisis', 'guardarFiltros', 'guardarTablaAnalisis', 'eliminarTablaAnalisis', 'consultarEvolutivo']
 
 function doGet() {
   return responder({ ok: true, mensaje: 'API de Análisis activa.' })
@@ -263,6 +264,21 @@ const HOJA_SEGMENTOS = 'HistoricoSegmentado'
 const HOJA_CONFIG = 'Configuracion'
 const CAMPOS_SEGMENTOS = ['fecha','actualizadoEn','region','tipoTrabajo','nombreRegion','nombreTipo','metricas']
 
+// La revisión cambia al guardar un análisis; las cachés anteriores dejan de ser válidas.
+function revisionEvolutivo(){return PropertiesService.getScriptProperties().getProperty('REV_EVOLUTIVO')||'inicial'}
+function invalidarEvolutivo(){PropertiesService.getScriptProperties().setProperty('REV_EVOLUTIVO',Utilities.getUuid())}
+function cacheEvolutivo(clave,calcular){
+  const cache=CacheService.getScriptCache()
+  const key='evo2:'+revisionEvolutivo()+':'+Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,clave))
+  try{const s=cache.get(key);if(s)return JSON.parse(s)}catch(e){}
+  const dato=calcular()
+  try{const s=JSON.stringify(dato);if(Utilities.newBlob(s).getBytes().length<95000)cache.put(key,s,300)}catch(e){}
+  return dato
+}
+function metadatosSegmentados(){
+  const hoja=libro().getSheetByName(HOJA_SEGMENTOS)
+  return !hoja||hoja.getLastRow()<2?[]:hoja.getRange(2,1,hoja.getLastRow()-1,6).getValues()
+}
 function filasSegmentadas() {
   const hoja = libro().getSheetByName(HOJA_SEGMENTOS)
   if (!hoja || hoja.getLastRow() < 2) return []
@@ -278,30 +294,43 @@ function guardarAnalisis(p) {
     if (json.length > 49000) throw new Error('Métricas demasiado grandes.')
     return [p.fecha, ahora, c.region, c.tipoTrabajo, c.nombreRegion || '', c.nombreTipo || '', json]
   })
-  const anteriores = filasSegmentadas().filter(f => String(f[0]) !== p.fecha)
-  const filas = [CAMPOS_SEGMENTOS, ...anteriores, ...nuevas]
-  const wb = libro()
-  let hoja = wb.getSheetByName(HOJA_SEGMENTOS)
-  if (!hoja) hoja = wb.insertSheet(HOJA_SEGMENTOS)
-  const anterior = hoja.getLastRow()
-  if (hoja.getMaxRows() < filas.length) hoja.insertRowsAfter(hoja.getMaxRows(), filas.length-hoja.getMaxRows())
-  if (hoja.getMaxColumns() < 7) hoja.insertColumnsAfter(hoja.getMaxColumns(),7-hoja.getMaxColumns())
-  hoja.getRange(1,1,filas.length,7).setNumberFormat('@').setValues(filas.map(f=>f.map(limpiar)))
-  if (anterior > filas.length) hoja.getRange(filas.length+1,1,anterior-filas.length,7).clearContent()
-  hoja.setFrozenRows(1)
+  const wb=libro()
+  let hoja=wb.getSheetByName(HOJA_SEGMENTOS)
+  if(!hoja)hoja=wb.insertSheet(HOJA_SEGMENTOS)
+  const anterior=hoja.getLastRow()
+  const fechas=anterior>1?hoja.getRange(2,1,anterior-1,1).getDisplayValues():[]
+  const inicio=Math.max(2,anterior+1), fin=inicio+nuevas.length-1
+  if(hoja.getMaxRows()<fin)hoja.insertRowsAfter(hoja.getMaxRows(),fin-hoja.getMaxRows())
+  if(hoja.getMaxColumns()<7)hoja.insertColumnsAfter(hoja.getMaxColumns(),7-hoja.getMaxColumns())
+  invalidarEvolutivo()
+  try{
+    if(anterior===0){hoja.getRange(1,1,1,7).setValues([CAMPOS_SEGMENTOS]);hoja.setFrozenRows(1)}
+    // Escribir primero la nueva fecha para no perder los datos si falla la escritura.
+    hoja.getRange(inicio,1,nuevas.length,7).setNumberFormat('@').setValues(nuevas.map(f=>f.map(limpiar)))
+    for(let i=fechas.length-1;i>=0;){
+      if(fechas[i][0]!==p.fecha){i--;continue}
+      const finBloque=i
+      while(i>=0&&fechas[i][0]===p.fecha)i--
+      hoja.deleteRows(i+3,finBloque-i)
+    }
+    SpreadsheetApp.flush()
+  }finally{invalidarEvolutivo()}
   return { combinaciones: nuevas.length }
 }
 
 function leerFiltros() {
   const hoja = libro().getSheetByName(HOJA_CONFIG)
   const valores = hoja && hoja.getLastRow() >= 2 ? hoja.getRange(2,1,1,3).getValues()[0] : ['','','']
+  const catalogo=cacheEvolutivo('catalogo',()=>{
   const regiones = new Map(), tipos = new Map()
-  filasSegmentadas().forEach(f=>{
+  metadatosSegmentados().forEach(f=>{
     if(String(f[2]).indexOf('id:')===0) regiones.set(String(f[2]),String(f[4]))
     if(f[3]) tipos.set(String(f[3]),String(f[5]))
   })
   const opciones = m => Array.from(m, ([valor,nombre])=>({valor,nombre})).sort((a,b)=>a.nombre.localeCompare(b.nombre))
-  return { filtros: {region:listaFiltro(valores[0]).filter(v=>regiones.has(v)),tipoTrabajo:listaFiltro(valores[1]).filter(v=>tipos.has(v))}, actualizadoEn:String(valores[2]), regiones:opciones(regiones), tipos:opciones(tipos) }
+  return {regiones:opciones(regiones),tipos:opciones(tipos)}
+  })
+  return {...catalogo,filtros:{region:listaFiltro(valores[0]).filter(v=>catalogo.regiones.some(x=>x.valor===v)),tipoTrabajo:listaFiltro(valores[1]).filter(v=>catalogo.tipos.some(x=>x.valor===v))},actualizadoEn:String(valores[2])}
 }
 
 function listaFiltro(v) {
@@ -320,9 +349,34 @@ function guardarFiltros(p) {
 }
 function leerHistoricoFiltrado(p) {
   const f=p.filtros||leerFiltros().filtros, regiones=listaFiltro(f.region), tipos=listaFiltro(f.tipoTrabajo)
-  const todas=filasSegmentadas(), ultima=todas.reduce((a,b)=>!a||String(b[1])>String(a[1])?b:a,null)
+  return cacheEvolutivo(JSON.stringify([regiones.slice().sort(),tipos.slice().sort(),Boolean(p.soloUltima)]),()=>calcularHistoricoFiltrado(regiones,tipos,p.soloUltima))
+}
+function consultarEvolutivo(p){
+  const config=p.filtros?guardarFiltros(p):leerFiltros()
+  return {config,...leerHistoricoFiltrado({filtros:config.filtros,soloUltima:p.soloUltima})}
+}
+function calcularHistoricoFiltrado(regiones,tipos,soloUltima){
+  const todas=metadatosSegmentados(), ultima=todas.reduce((a,b)=>!a||String(b[1])>String(a[1])?b:a,null)
   const fechas=new Map()
-  todas.forEach(r=>{const k=String(r[0]);if(!fechas.has(k))fechas.set(k,[]);fechas.get(k).push(r)})
+  const hoja=libro().getSheetByName(HOJA_SEGMENTOS)
+  const indices=[]
+  const multiple=regiones.length>1||tipos.length>1
+  const fechasConBase=new Set()
+  todas.forEach((r,i)=>{
+    const k=String(r[0]), region=String(r[2]), tipo=String(r[3])
+    if(soloUltima&&k!==String(ultima[0]))return
+    if(region.indexOf('base:id:')===0)fechasConBase.add(k)
+    if(!fechas.has(k))fechas.set(k,[])
+    const coincide=multiple?region.indexOf('base:id:')===0&&(!regiones.length||regiones.includes(region.slice(5)))&&(!tipos.length||tipos.includes(tipo)):region===(regiones[0]||'')&&tipo===(tipos[0]||'')
+    if(coincide)indices.push(i)
+  })
+  // Agrupar lecturas cercanas para reducir llamadas a Sheets.
+  for(let i=0;i<indices.length;){
+    const desde=indices[i], seleccion=[desde];i++
+    while(i<indices.length&&indices[i]-seleccion[seleccion.length-1]<=4){seleccion.push(indices[i++])}
+    const valores=hoja.getRange(desde+2,7,seleccion[seleccion.length-1]-desde+1,1).getValues()
+    seleccion.forEach(j=>{const r=[...todas[j],valores[j-desde][0]];fechas.get(String(r[0])).push(r)})
+  }
   const filas=[], fechasSinBase=[]
   fechas.forEach((rs,fecha)=>{
     if(regiones.length<=1&&tipos.length<=1){
@@ -331,7 +385,7 @@ function leerHistoricoFiltrado(p) {
       return
     }
     const bases=rs.filter(r=>String(r[2]).indexOf('base:id:')===0)
-    if(!bases.length){fechasSinBase.push(fecha);return}
+    if(!fechasConBase.has(fecha)){fechasSinBase.push(fecha);return}
     const registros=[]
     bases.forEach(r=>{
       if(regiones.length&&!regiones.includes(String(r[2]).slice(5)))return
