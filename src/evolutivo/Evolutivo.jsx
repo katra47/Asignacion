@@ -38,8 +38,8 @@ export default function Evolutivo({onVerHistorico,onVerDetalle}) {
   const estado=useEvolutivoFiltrado()
   const {config,filas,ultimaFecha,cargando,error,actualizar}=estado
   const datos=filas.find(f=>f.fecha===ultimaFecha)
-  const region=config?.regiones.find(r=>r.valor===config.filtros.region)?.nombre||'General'
-  const tipo=config?.tipos.find(t=>t.valor===config.filtros.tipoTrabajo)?.nombre||'Todos los tipos de trabajo'
+  const region=config?.regiones.filter(r=>config.filtros.region.includes(r.valor)).map(r=>r.nombre).join(', ')||'General'
+  const tipo=config?.tipos.filter(t=>config.filtros.tipoTrabajo.includes(t.valor)).map(t=>t.nombre).join(', ')||'Todos los tipos de trabajo'
   const abrir=(clave,nombre)=>onVerDetalle?.({clave,nombre,valor:datos[clave],filtros:config.filtros,region,tipo})
   return <div className="evo-contenedor"><div className="evo-encabezado"><div><h1>Evolutivo</h1><p>Resultados del último análisis procesado · {region} · {tipo}</p>{datos&&<span className="evo-actualizacion">Última actualización: {new Date(datos.actualizadoEn).toLocaleString('es-GT',{timeZone:'America/Guatemala'})}</span>}<span className="evo-pista">Haz clic en un indicador para ver las órdenes que lo componen.</span></div><button className="evo-boton" onClick={onVerHistorico}>Ver histórico</button></div>
     <FiltrosEvolutivo {...estado}/>
