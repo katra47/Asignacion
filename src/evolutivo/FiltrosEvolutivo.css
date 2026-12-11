@@ -6,3 +6,11 @@
 @media(max-width:700px){.evo-filtros{grid-template-columns:1fr}}
 
 .evo-multi{min-width:0;position:relative;font-size:13px}.evo-multi strong{display:block;margin-bottom:6px}.evo-multi summary{padding:10px;border:1px solid #cbd5e1;border-radius:6px;background:white;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.evo-multi-list{position:absolute;top:100%;left:0;right:0;z-index:20;max-height:260px;overflow:auto;background:white;border:1px solid #cbd5e1;border-radius:6px;box-shadow:0 4px 12px #163f5422;padding:8px}.evo-filtros .evo-multi-list label{flex-direction:row;align-items:center;padding:7px;cursor:pointer;font-weight:400}.evo-multi-list input{accent-color:#0086bc;flex-shrink:0}.evo-filtros .evo-filtro-aviso{color:#a35d08}
+
+.evo-filtros { box-sizing:border-box; min-width:0; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; }
+.evo-multi summary { box-sizing:border-box; min-height:44px; overflow-wrap:anywhere; white-space:normal; }
+.evo-multi-list { box-sizing:border-box; }
+.evo-filtros .evo-multi-list label { min-height: 40px; box-sizing:border-box; overflow-wrap:anywhere; }
+.evo-multi-list input { width:18px; height:18px; }
+@media(max-width:850px){ .evo-filtros{grid-template-columns:repeat(2,minmax(0,1fr));} .evo-filtros>button{grid-column:1/-1;min-height:44px;} }
+@media(max-width:600px){ .evo-filtros{grid-template-columns:minmax(0,1fr);padding:12px;gap:10px;} .evo-multi-list{position:static;box-shadow:none;margin-top:4px;max-height:220px;} }
