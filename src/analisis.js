@@ -57,7 +57,7 @@ const dividir = (a, b) => (b > 0 ? a / b : 0)
 const claveLocalidad = (r) =>
   r.idLocalidad
     ? `id||${r.idLocalidad}`
-    : `${normalizar(r.region)}||${normalizar(r.localidad)}`
+    : `${normalizar(r.idRegion)}||${normalizar(r.localidad)}`
 
 function calcularMetricas(registros) {
   const gps = {
@@ -160,7 +160,8 @@ function extraerRegistros(datos, tipoTrabajo = null) {
   }
 
   const enc = datos[0]
-  const colRegion = buscarColumna(enc, ['Región', 'Region'])
+  const colRegion = buscarColumna(enc, ['Región', 'Region'], false)
+  const colIdRegion = buscarColumna(enc, ['Id Región', 'Id Region', 'ID de Región', 'Región ID', 'IdRegion', 'Primera fecha: Id Región'])
   const colLocalidad = buscarColumna(enc, ['Localidad', 'Primera fecha: Localidad'])
   const colIdLocalidad = buscarColumna(enc, ['Id Localidad'], false)
   const colEstado = buscarColumna(enc, [
@@ -190,9 +191,11 @@ function extraerRegistros(datos, tipoTrabajo = null) {
     const estado = normalizar(fila[colEstado])
     if (estado !== 'asignada' && estado !== 'registrada') continue
 
-    const region = String(fila[colRegion] ?? '').trim()
+    const idRegion = String(fila[colIdRegion] ?? '').trim()
+    const region = String(fila[colRegion] ?? '').trim() || idRegion
     const localidad = String(fila[colLocalidad] ?? '').trim()
-    if (!region || !localidad) continue
+    if (!localidad) continue
+    if (!idRegion) throw new Error('Falta el ID de región en la fila '+(i+1)+'. Corrige el Excel antes de procesarlo.')
 
     const idLocalidad = colIdLocalidad !== -1 ? String(fila[colIdLocalidad] ?? '').trim() : ''
 
@@ -208,6 +211,7 @@ function extraerRegistros(datos, tipoTrabajo = null) {
     registros.push({
       indice: i, // posición de la fila en la matriz original
       region,
+      idRegion,
       localidad,
       idLocalidad,
       estado,
@@ -236,11 +240,11 @@ export function analizarPorFiltros(datos) {
   const registros = extraerRegistros(datos)
   const grupos = new Map()
   for (const r of registros) {
-    const region = normalizar(r.region)
+    const region = 'id:' + normalizar(r.idRegion)
     const tipo = normalizar(r.tipoTrabajo)
     for (const [a,b,nombreRegion,nombreTipo] of [
-      ['', '', '', ''], [region, '', r.region, ''],
-      ['', tipo, '', r.tipoTrabajo], [region, tipo, r.region, r.tipoTrabajo],
+      ['', '', '', ''], [region, '', r.idRegion.toUpperCase(), ''],
+      ['', tipo, '', r.tipoTrabajo], [region, tipo, r.idRegion.toUpperCase(), r.tipoTrabajo],
     ]) {
       const clave = JSON.stringify([a,b])
       if (!grupos.has(clave)) grupos.set(clave, { region: a, tipoTrabajo: b, nombreRegion, nombreTipo, registros: [] })
@@ -325,7 +329,7 @@ export function ordenesPorIndicador(datos, indicador, { region = '', tipoTrabajo
 
   const registros = extraerRegistros(datos).filter(
     (r) =>
-      (!region || normalizar(r.region) === region) &&
+      (!region || 'id:' + normalizar(r.idRegion) === region) &&
       (!tipoTrabajo || normalizar(r.tipoTrabajo) === tipoTrabajo),
   )
   if (registros.length === 0) throw new Error('No hay órdenes para esta combinación de filtros.')
