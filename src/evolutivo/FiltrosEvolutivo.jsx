@@ -1,28 +1,31 @@
 import {useEffect,useRef,useState} from 'react'
-import {leerFiltros,guardarFiltros,leerHistoricoFiltrado} from '../api'
+import {consultarEvolutivo} from '../api'
 import './FiltrosEvolutivo.css'
-let cache=null
-export function limpiarCacheEvolutivo(){cache=null}
+const caches=new Map()
+export function limpiarCacheEvolutivo(){caches.clear();generacion++}
+let generacion=0
+if(typeof window!=='undefined')window.addEventListener('storage',e=>{if(e.key==='evo_revision')limpiarCacheEvolutivo()})
 const lista=v=>Array.isArray(v)?v:v?[v]:[]
-export function useEvolutivoFiltrado(){
+export function useEvolutivoFiltrado(soloUltima=false){
+ const clave=soloUltima?'ultimo':'historico',cache=caches.get(clave)
  const [config,setConfig]=useState(cache?.config??null),[filas,setFilas]=useState(cache?.filas??[]),[ultimaFecha,setUltimaFecha]=useState(cache?.ultimaFecha??null),[cargando,setCargando]=useState(!cache),[error,setError]=useState(''),[aviso,setAviso]=useState(cache?.aviso??'')
  const peticion=useRef(0)
  async function actualizar(cambio,silencioso=false){
-  const id=++peticion.current
+  const id=++peticion.current, revision=generacion
   if(!silencioso)setCargando(true)
   setError('')
   try{
-   const r=cambio?await guardarFiltros(cambio):await leerFiltros()
+   const respuesta=await consultarEvolutivo(cambio,soloUltima)
+   const r=respuesta.config
    const regiones=r.regiones.filter(x=>x.valor.startsWith('id:'))
    const nueva={...r,regiones,filtros:{region:lista(r.filtros.region).filter(v=>regiones.some(x=>x.valor===v)),tipoTrabajo:lista(r.filtros.tipoTrabajo)}}
-   const respuesta=await leerHistoricoFiltrado(nueva.filtros)
-   if(id!==peticion.current)return
+   if(id!==peticion.current||revision!==generacion)return
    const nota=respuesta.fechasSinBase?.length?'Para combinar filtros, reprocesa las fechas anteriores: '+respuesta.fechasSinBase.join(', '):''
-   cache={config:nueva,filas:respuesta.filas,ultimaFecha:respuesta.ultimaFecha,aviso:nota}
+   caches.set(clave,{config:nueva,filas:respuesta.filas,ultimaFecha:respuesta.ultimaFecha,aviso:nota})
    setConfig(nueva);setFilas(respuesta.filas);setUltimaFecha(respuesta.ultimaFecha);setAviso(nota)
   }catch(e){if(id===peticion.current)setError(e.message)}finally{if(id===peticion.current)setCargando(false)}
  }
- useEffect(()=>{actualizar(undefined,Boolean(cache))},[])
+ useEffect(()=>{actualizar(undefined,Boolean(cache));return()=>{peticion.current++}},[])
  return {config,filas,ultimaFecha,cargando,error,aviso,actualizar}
 }
 function Multi({titulo,opciones,valor,onChange,disabled,todos}){
