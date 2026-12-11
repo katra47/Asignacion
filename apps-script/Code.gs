@@ -301,27 +301,146 @@ function leerFiltros() {
     if(f[3]) tipos.set(String(f[3]),String(f[5]))
   })
   const opciones = m => Array.from(m, ([valor,nombre])=>({valor,nombre})).sort((a,b)=>a.nombre.localeCompare(b.nombre))
-  return { filtros: {region:regiones.has(String(valores[0]))?String(valores[0]):'',tipoTrabajo:String(valores[1])}, actualizadoEn:String(valores[2]), regiones:opciones(regiones), tipos:opciones(tipos) }
+  return { filtros: {region:listaFiltro(valores[0]).filter(v=>regiones.has(v)),tipoTrabajo:listaFiltro(valores[1]).filter(v=>tipos.has(v))}, actualizadoEn:String(valores[2]), regiones:opciones(regiones), tipos:opciones(tipos) }
 }
 
+function listaFiltro(v) {
+  if (Array.isArray(v)) return [...new Set(v.filter(x=>typeof x==='string'&&x))]
+  if (!v) return []
+  try { const a=JSON.parse(String(v)); if(Array.isArray(a)) return listaFiltro(a) } catch(e) {}
+  return [String(v)]
+}
 function guardarFiltros(p) {
-  const f = p.filtros || {}, actual = leerFiltros()
-  if (typeof f.region !== 'string' || typeof f.tipoTrabajo !== 'string' || (f.region && !actual.regiones.some(x=>x.valor===f.region)) || (f.tipoTrabajo && !actual.tipos.some(x=>x.valor===f.tipoTrabajo))) throw new Error('Filtro inválido.')
-  let hoja = libro().getSheetByName(HOJA_CONFIG)
-  if (!hoja) hoja = libro().insertSheet(HOJA_CONFIG)
-  hoja.getRange(1,1,2,3).setNumberFormat('@').setValues([['region','tipoTrabajo','actualizadoEn'],[limpiar(f.region),limpiar(f.tipoTrabajo),new Date().toISOString()]])
+  const f=p.filtros||{}, actual=leerFiltros(), region=listaFiltro(f.region), tipo=listaFiltro(f.tipoTrabajo)
+  if(region.some(v=>!actual.regiones.some(x=>x.valor===v))||tipo.some(v=>!actual.tipos.some(x=>x.valor===v))) throw new Error('Filtro inválido.')
+  let hoja=libro().getSheetByName(HOJA_CONFIG)
+  if(!hoja) hoja=libro().insertSheet(HOJA_CONFIG)
+  hoja.getRange(1,1,2,3).setNumberFormat('@').setValues([['region','tipoTrabajo','actualizadoEn'],[JSON.stringify(region),JSON.stringify(tipo),new Date().toISOString()]])
   return leerFiltros()
 }
-
 function leerHistoricoFiltrado(p) {
-  const f = p.filtros || leerFiltros().filtros
-  const todas = filasSegmentadas()
-  const ultima = todas.reduce((a,b)=> !a || String(b[1]) > String(a[1]) ? b : a, null)
-  const filas = todas.filter(r=>r[2]===f.region && r[3]===f.tipoTrabajo).map(r=>Object.assign(JSON.parse(r[6]), {fecha:String(r[0]),actualizadoEn:String(r[1])}))
-  return { filas, ultimaFecha: ultima ? String(ultima[0]) : null }
+  const f=p.filtros||leerFiltros().filtros, regiones=listaFiltro(f.region), tipos=listaFiltro(f.tipoTrabajo)
+  const todas=filasSegmentadas(), ultima=todas.reduce((a,b)=>!a||String(b[1])>String(a[1])?b:a,null)
+  const fechas=new Map()
+  todas.forEach(r=>{const k=String(r[0]);if(!fechas.has(k))fechas.set(k,[]);fechas.get(k).push(r)})
+  const filas=[], fechasSinBase=[]
+  fechas.forEach((rs,fecha)=>{
+    if(regiones.length<=1&&tipos.length<=1){
+      const r=rs.find(r=>String(r[2])===(regiones[0]||'')&&String(r[3])===(tipos[0]||''))
+      if(r)filas.push(Object.assign(JSON.parse(r[6]),{fecha,actualizadoEn:String(r[1])}))
+      return
+    }
+    const bases=rs.filter(r=>String(r[2]).indexOf('base:id:')===0)
+    if(!bases.length){fechasSinBase.push(fecha);return}
+    const registros=[]
+    bases.forEach(r=>{
+      if(regiones.length&&!regiones.includes(String(r[2]).slice(5)))return
+      if(tipos.length&&!tipos.includes(String(r[3])))return
+      JSON.parse(r[6]).base.forEach(b=>registros.push({clave:b[0],estado:b[1]?'asignada':'registrada',ut:b[2],gpsValido:Boolean(b[3])}))
+    })
+    if(registros.length)filas.push(Object.assign(calcularMetricasMultiple(registros),{fecha,actualizadoEn:String(rs[0][1])}))
+  })
+  return {filas,fechasSinBase,ultimaFecha:ultima?String(ultima[0]):null}
+}
+function sumaMultiple(lista,campo){return lista.reduce((total,item)=>total+(Number(item[campo])||0),0)}
+function dividirMultiple(a,b){return b>0?a/b:0}
+function calcularMetricasMultiple(registros) {
+  const gps = {
+    asignadasSinCoordenadasValidas: 0,
+    asignadasConCoordenadasValidas: 0,
+    registradasSinCoordenadasValidas: 0,
+    registradasConCoordenadasValidas: 0,
+  }
+  const mapaLocalidades = new Map()
+  const mapaUT = new Map()
+
+  for (const r of registros) {
+    const asignada = r.estado === 'asignada'
+    const tipo = asignada ? 'asignadas' : 'registradas'
+    gps[`${tipo}${r.gpsValido ? 'Con' : 'Sin'}CoordenadasValidas`]++
+
+    const clave = r.clave
+    if (!mapaLocalidades.has(clave)) {
+      mapaLocalidades.set(clave, { asignados: 0, registrados: 0 })
+    }
+    const loc = mapaLocalidades.get(clave)
+    if (asignada) loc.asignados++
+    else loc.registrados++
+
+    if (r.ut) {
+      if (!mapaUT.has(r.ut)) mapaUT.set(r.ut, { asignados: 0 })
+      if (asignada) mapaUT.get(r.ut).asignados++
+    }
+  }
+
+  const localidades = Array.from(mapaLocalidades.values())
+  localidades.forEach((l) => {
+    l.porcentaje = dividirMultiple(l.asignados, l.asignados + l.registrados)
+  })
+
+  const sinAsignacion = localidades.filter((l) => l.asignados === 0 && l.registrados > 0)
+  const parciales = localidades.filter((l) => l.asignados > 0 && l.registrados > 0)
+  const completas = localidades.filter((l) => l.asignados > 0 && l.registrados === 0)
+  const sinAsignacion10 = sinAsignacion.filter((l) => l.registrados >= 10)
+  const bajaAsignacion = parciales.filter((l) => l.porcentaje < 0.5)
+
+  const clientesSinAsignacion = sumaMultiple(sinAsignacion, 'registrados')
+  const registradosParciales = sumaMultiple(parciales, 'registrados')
+  const asignadosParciales = sumaMultiple(parciales, 'asignados')
+  const asignadosCompletos = sumaMultiple(completas, 'asignados')
+
+  const totalAsignados = asignadosCompletos + asignadosParciales
+  const totalRegistrados = clientesSinAsignacion + registradosParciales
+  const totalOperar = totalAsignados + totalRegistrados
+
+  let utConAsignacion = 0
+  let utSinAsignacion = 0
+  let totalAsignadoUT = 0
+  mapaUT.forEach((u) => {
+    totalAsignadoUT += u.asignados
+    if (u.asignados > 0) utConAsignacion++
+    else utSinAsignacion++
+  })
+
+  return {
+    ...gps,
+    totalPrimerosCortesSinCoordenadasValidas:
+      gps.asignadasSinCoordenadasValidas + gps.registradasSinCoordenadasValidas,
+    totalPrimerosCortesConCoordenadasValidas:
+      gps.asignadasConCoordenadasValidas + gps.registradasConCoordenadasValidas,
+    filasAnalizadas: registros.length,
+    localidadesTotales: localidades.length,
+    locSinAsignacion: sinAsignacion.length,
+    clientesSinAsignacion,
+    locParciales: parciales.length,
+    registradosParciales,
+    asignadosParciales,
+    porcentajeParcial: dividirMultiple(asignadosParciales, asignadosParciales + registradosParciales),
+    locCompletas: completas.length,
+    asignadosCompletos,
+    totalAsignados,
+    totalRegistrados,
+    totalOperar,
+    porcentajeAsignacion: dividirMultiple(totalAsignados, totalOperar),
+    promedioCompleta: dividirMultiple(asignadosCompletos, completas.length),
+    promedioAsignadoParcial: dividirMultiple(asignadosParciales, parciales.length),
+    promedioRegistradoParcial: dividirMultiple(registradosParciales, parciales.length),
+    promedioSinAsignacion: dividirMultiple(clientesSinAsignacion, sinAsignacion.length),
+    locSinAsignacion10: sinAsignacion10.length,
+    clientesSinAsignacion10: sumaMultiple(sinAsignacion10, 'registrados'),
+    locBajaAsignacion: bajaAsignacion.length,
+    registradosBaja: sumaMultiple(bajaAsignacion, 'registrados'),
+    asignadosBaja: sumaMultiple(bajaAsignacion, 'asignados'),
+    totalUT: mapaUT.size,
+    utConAsignacion,
+    utSinAsignacion,
+    totalAsignadoUT,
+    ordenesAsignadasPorUT: dividirMultiple(totalAsignadoUT, utConAsignacion),
+  }
 }
 
- // Configuraciones independientes del histórico, una propiedad por tabla.
+
+// Configuraciones independientes del histórico, una propiedad por tabla.
 const PREFIJO_TABLA_ANALISIS = 'TABLA_ANALISIS_'
 function leerTablasAnalisis() {
   const props = PropertiesService.getScriptProperties().getProperties()
