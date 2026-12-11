@@ -14,3 +14,9 @@ body {
     padding: 15px 12px 30px;
   }
 }
+/* Dimensiones del contenedor: el padding forma parte del ancho disponible. */
+body { margin: 0; }
+#root, .pagina, .pagina > main { min-width: 0; max-width: 100%; }
+.pagina { box-sizing: border-box; width: 100%; padding-inline: clamp(12px, 2vw, 25px); }
+.pagina.pagina-evolutivo { box-sizing: border-box; }
+@media (max-width: 700px) { .pagina.pagina-evolutivo { padding: 16px 12px 28px; } }
