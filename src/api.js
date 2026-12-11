@@ -61,3 +61,7 @@ export const guardarAnalisis = (fecha, combinaciones) => llamar('guardarAnalisis
 export const leerFiltros = () => llamar('leerFiltros')
 export const guardarFiltros = (filtros) => llamar('guardarFiltros', { filtros })
 export const leerHistoricoFiltrado = (filtros) => llamar('leerHistoricoFiltrado', { filtros })
+
+export const leerTablasAnalisis = () => llamar('leerTablasAnalisis')
+export const guardarTablaAnalisis = tabla => llamar('guardarTablaAnalisis', {tabla})
+export const eliminarTablaAnalisis = id => llamar('eliminarTablaAnalisis', {id})
