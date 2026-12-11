@@ -252,6 +252,14 @@ export function analizarPorFiltros(datos) {
     }
   }
   const combinaciones = Array.from(grupos.values(), ({registros, ...grupo}) => ({...grupo, metricas: calcularMetricas(registros)}))
+  // Base compacta por segmento: permite recalcular cualquier selección sin sumar indicadores no aditivos.
+  for (const g of grupos.values()) {
+    if (!g.region || !g.tipoTrabajo) continue
+    for (let i=0;i<g.registros.length;i+=200) {
+      const base=g.registros.slice(i,i+200).map(r=>[claveLocalidad(r),r.estado==='asignada'?1:0,r.ut,r.gpsValido?1:0])
+      combinaciones.push({region:'base:'+g.region,tipoTrabajo:g.tipoTrabajo,nombreRegion:'',nombreTipo:g.nombreTipo,metricas:{base}})
+    }
+  }
   return { filasArchivo: datos.length - 1, metricas: calcularMetricas(registros), combinaciones }
 }
 
@@ -329,8 +337,8 @@ export function ordenesPorIndicador(datos, indicador, { region = '', tipoTrabajo
 
   const registros = extraerRegistros(datos).filter(
     (r) =>
-      (!region || 'id:' + normalizar(r.idRegion) === region) &&
-      (!tipoTrabajo || normalizar(r.tipoTrabajo) === tipoTrabajo),
+      (Array.isArray(region) ? !region.length || region.includes('id:' + normalizar(r.idRegion)) : !region || 'id:' + normalizar(r.idRegion) === region) &&
+      (Array.isArray(tipoTrabajo) ? !tipoTrabajo.length || tipoTrabajo.includes(normalizar(r.tipoTrabajo)) : !tipoTrabajo || normalizar(r.tipoTrabajo) === tipoTrabajo),
   )
   if (registros.length === 0) throw new Error('No hay órdenes para esta combinación de filtros.')
 
