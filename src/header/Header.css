@@ -202,3 +202,16 @@
     padding: 10px;
   }
 }
+
+.header-contenido, .header-marca, .header-perfil, .header-opcion { box-sizing: border-box; }
+.header-titulo { min-width: 0; }
+.header-opcion svg, .header-avatar { flex-shrink: 0; }
+@media (max-width: 700px) {
+  .header-contenido { gap: 8px 12px; min-height: 0; padding: 8px 12px; }
+  .header-marca, .header-perfil { height: auto; min-height: 44px; }
+  .header-logo { width: 88px; max-height: 48px; }
+  .header-navegacion { gap: 6px; min-width: 0; }
+  .header-navegacion .header-opcion { flex: 1 1 0; min-width: 0; min-height: 44px; white-space: normal; text-align: center; padding: 8px; }
+  .header-flecha { display: none; }
+}
+@media (max-width: 360px) { .header-usuario strong { font-size: 12px; } .header-avatar { width: 30px; height: 30px; } .header-perfil { gap: 6px; } .header-logo { width: 74px; } }
