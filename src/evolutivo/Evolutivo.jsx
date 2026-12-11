@@ -35,7 +35,7 @@ function Graficos({datos:d}) {
   </div></div>
 }
 export default function Evolutivo({onVerHistorico,onVerDetalle}) {
-  const estado=useEvolutivoFiltrado()
+  const estado=useEvolutivoFiltrado(true)
   const {config,filas,ultimaFecha,cargando,error,actualizar}=estado
   const datos=filas.find(f=>f.fecha===ultimaFecha)
   const region=config?.regiones.filter(r=>config.filtros.region.includes(r.valor)).map(r=>r.nombre).join(', ')||'General'
