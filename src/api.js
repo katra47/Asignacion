@@ -65,3 +65,12 @@ export const leerHistoricoFiltrado = (filtros) => llamar('leerHistoricoFiltrado'
 export const leerTablasAnalisis = () => llamar('leerTablasAnalisis')
 export const guardarTablaAnalisis = tabla => llamar('guardarTablaAnalisis', {tabla})
 export const eliminarTablaAnalisis = id => llamar('eliminarTablaAnalisis', {id})
+
+// Una sola petición; compatibilidad temporal con la implementación anterior.
+export async function consultarEvolutivo(filtros,soloUltima=false){
+  try{return await llamar('consultarEvolutivo',{...(filtros?{filtros}:{}),soloUltima})}
+  catch(e){if(!e.message.includes('Acción desconocida'))throw e}
+  const config=filtros?await guardarFiltros(filtros):await leerFiltros()
+  const resultado=await leerHistoricoFiltrado(config.filtros)
+  return {config,...resultado,filas:soloUltima?resultado.filas.filter(f=>f.fecha===resultado.ultimaFecha):resultado.filas}
+}
