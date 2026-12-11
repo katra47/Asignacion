@@ -297,11 +297,11 @@ function leerFiltros() {
   const valores = hoja && hoja.getLastRow() >= 2 ? hoja.getRange(2,1,1,3).getValues()[0] : ['','','']
   const regiones = new Map(), tipos = new Map()
   filasSegmentadas().forEach(f=>{
-    if(f[2]) regiones.set(String(f[2]),String(f[4]))
+    if(String(f[2]).indexOf('id:')===0) regiones.set(String(f[2]),String(f[4]))
     if(f[3]) tipos.set(String(f[3]),String(f[5]))
   })
   const opciones = m => Array.from(m, ([valor,nombre])=>({valor,nombre})).sort((a,b)=>a.nombre.localeCompare(b.nombre))
-  return { filtros: {region:String(valores[0]),tipoTrabajo:String(valores[1])}, actualizadoEn:String(valores[2]), regiones:opciones(regiones), tipos:opciones(tipos) }
+  return { filtros: {region:regiones.has(String(valores[0]))?String(valores[0]):'',tipoTrabajo:String(valores[1])}, actualizadoEn:String(valores[2]), regiones:opciones(regiones), tipos:opciones(tipos) }
 }
 
 function guardarFiltros(p) {
