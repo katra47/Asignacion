@@ -25,8 +25,11 @@ const ACCIONES = {
   leerFiltros,
   guardarFiltros,
   leerHistoricoFiltrado,
+  leerTablasAnalisis,
+  guardarTablaAnalisis,
+  eliminarTablaAnalisis,
 }
-const ACCIONES_QUE_ESCRIBEN = ['iniciarDetalle', 'bloqueDetalle', 'finalizarDetalle', 'guardarHistorico', 'guardarAnalisis', 'guardarFiltros']
+const ACCIONES_QUE_ESCRIBEN = ['iniciarDetalle', 'bloqueDetalle', 'finalizarDetalle', 'guardarHistorico', 'guardarAnalisis', 'guardarFiltros', 'guardarTablaAnalisis', 'eliminarTablaAnalisis']
 
 function doGet() {
   return responder({ ok: true, mensaje: 'API de Análisis activa.' })
@@ -316,4 +319,32 @@ function leerHistoricoFiltrado(p) {
   const ultima = todas.reduce((a,b)=> !a || String(b[1]) > String(a[1]) ? b : a, null)
   const filas = todas.filter(r=>r[2]===f.region && r[3]===f.tipoTrabajo).map(r=>Object.assign(JSON.parse(r[6]), {fecha:String(r[0]),actualizadoEn:String(r[1])}))
   return { filas, ultimaFecha: ultima ? String(ultima[0]) : null }
+}
+
+ // Configuraciones independientes del histórico, una propiedad por tabla.
+const PREFIJO_TABLA_ANALISIS = 'TABLA_ANALISIS_'
+function leerTablasAnalisis() {
+  const props = PropertiesService.getScriptProperties().getProperties()
+  return {tablas:Object.keys(props).filter(k=>k.indexOf(PREFIJO_TABLA_ANALISIS)===0).sort().map(k=>JSON.parse(props[k]))}
+}
+function validarIdTabla(id) {
+  if(typeof id!=='string'||! /^[a-zA-Z0-9-]{1,80}$/.test(id)) throw new Error('Identificador de tabla inválido.')
+}
+function guardarTablaAnalisis(p) {
+  const t=p.tabla
+  if(!t||typeof t.nombre!=='string'||!t.nombre.trim()||t.nombre.length>100||!Array.isArray(t.claves)||!Array.isArray(t.calculos)||t.claves.length>50||t.calculos.length>30) throw new Error('Configuración de tabla inválida.')
+  validarIdTabla(t.id)
+  if(!['all','7','15','30','custom'].includes(t.periodo)||!['rows','columns'].includes(t.orientacion)||!['none','line','bar'].includes(t.grafico)) throw new Error('Opciones de tabla inválidas.')
+  const json=JSON.stringify(t)
+  if(Utilities.newBlob(json).getBytes().length>8500) throw new Error('La configuración es demasiado grande.')
+  const props=PropertiesService.getScriptProperties()
+  const key=PREFIJO_TABLA_ANALISIS+t.id
+  if(!props.getProperty(key)&&leerTablasAnalisis().tablas.length>=30) throw new Error('Se permiten hasta 30 tablas compartidas.')
+  props.setProperty(key,json)
+  return leerTablasAnalisis()
+}
+function eliminarTablaAnalisis(p) {
+  validarIdTabla(p.id)
+  PropertiesService.getScriptProperties().deleteProperty(PREFIJO_TABLA_ANALISIS+p.id)
+  return leerTablasAnalisis()
 }
