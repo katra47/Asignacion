@@ -1,3 +1,4 @@
+import TablasAnalisis from './TablasAnalisis'
 import FiltrosEvolutivo, {useEvolutivoFiltrado} from './FiltrosEvolutivo'
 import {GRUPOS,formatear,esNumero} from './Evolutivo'
 import './HistoricoEvolutivo.css'
@@ -13,5 +14,6 @@ export default function HistoricoEvolutivo({onVolver}) {
     {error&&<div className="hist-evo-mensaje hist-evo-error" role="alert">{error} <button className="hist-evo-boton" onClick={()=>actualizar()}>Reintentar</button></div>}
     {!cargando&&!error&&!filas.length&&<div className="hist-evo-mensaje">No hay fechas guardadas para estos filtros.</div>}
     {!cargando&&!error&&filas.length>0&&<div className="hist-evo-tabla-contenedor"><table className="hist-evo-tabla"><thead><tr><th className="hist-evo-indicador">Fecha</th>{filas.map(f=><th key={f.fecha} className="hist-evo-fecha" title={f.fecha}>{f.fecha.slice(8,10)}/{f.fecha.slice(5,7)}{variosAnios?`/${f.fecha.slice(0,4)}`:''}</th>)}<th className="hist-evo-promedio">Promedio</th></tr></thead>{GRUPOS.filter(g=>g.id!=='coordenadas').map((g,i)=><tbody key={g.id}>{i>0&&<tr className="hist-evo-separador"><td colSpan={filas.length+2}/></tr>}{g.indicadores.map(([k,n,f])=><tr key={k}><th scope="row" className="hist-evo-indicador">{n}</th>{filas.map(d=><td key={d.fecha}>{formatear(d[k],f)}</td>)}<td className="hist-evo-promedio">{formatear(promedio(filas,k),f)}</td></tr>)}</tbody>)}</table></div>}
+    {!cargando&&!error&&<TablasAnalisis filas={filas}/>}
   </div>
 }
