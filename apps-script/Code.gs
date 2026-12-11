@@ -48,7 +48,7 @@ function doPost(e) {
     if (!accion) throw new Error('Acción desconocida.')
 
     let datos
-    if (ACCIONES_QUE_ESCRIBEN.indexOf(p.accion) !== -1) {
+    if (ACCIONES_QUE_ESCRIBEN.indexOf(p.accion) !== -1 || ['leerFiltros','leerHistoricoFiltrado'].includes(p.accion)) {
       const candado = LockService.getScriptLock()
       candado.waitLock(30000)
       try {
@@ -371,12 +371,18 @@ function calcularHistoricoFiltrado(regiones,tipos,soloUltima){
     if(coincide)indices.push(i)
   })
   // Agrupar lecturas cercanas para reducir llamadas a Sheets.
+  const grupos=[]
   for(let i=0;i<indices.length;){
     const desde=indices[i], seleccion=[desde];i++
     while(i<indices.length&&indices[i]-seleccion[seleccion.length-1]<=4){seleccion.push(indices[i++])}
+    grupos.push(seleccion)
+  }
+  const bloques=grupos.length>12?[indices]:grupos
+  bloques.forEach(seleccion=>{
+    const desde=seleccion[0]
     const valores=hoja.getRange(desde+2,7,seleccion[seleccion.length-1]-desde+1,1).getValues()
     seleccion.forEach(j=>{const r=[...todas[j],valores[j-desde][0]];fechas.get(String(r[0])).push(r)})
-  }
+  })
   const filas=[], fechasSinBase=[]
   fechas.forEach((rs,fecha)=>{
     if(regiones.length<=1&&tipos.length<=1){
