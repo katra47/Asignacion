@@ -1,0 +1,6 @@
+.evo-filtros{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;background:#fff;border:1px solid #dce3e8;border-radius:9px;padding:16px;margin-bottom:22px;color:#163f54}
+.evo-filtros label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;min-width:0}
+.evo-filtros select{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:6px;background:white;color:#163f54;font:inherit}
+.evo-filtros button{padding:10px;border:1px solid #94bcd4;border-radius:6px;background:white;color:#2476ad;cursor:pointer}
+.evo-filtros small{grid-column:1/-1;color:#64748b}
+@media(max-width:700px){.evo-filtros{grid-template-columns:1fr}}

@@ -1,0 +1,16 @@
+body {
+  background: #f6f8fa;
+}
+
+.pagina.pagina-evolutivo {
+  width: 100%;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 20px 25px 40px;
+}
+
+@media (max-width: 600px) {
+  .pagina.pagina-evolutivo {
+    padding: 15px 12px 30px;
+  }
+}

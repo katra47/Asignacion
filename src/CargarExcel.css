@@ -1,0 +1,317 @@
+
+.excel-contenedor {
+  width: 100%;
+  max-width: 1000px;
+  margin: 30px auto;
+  font-family: Arial, sans-serif;
+  color: #19435b;
+}
+
+.excel-encabezado {
+  margin-bottom: 25px;
+}
+
+.excel-encabezado h2 {
+  margin: 0 0 10px;
+  font-size: 28px;
+  font-weight: 700;
+  color: #19435b;
+}
+
+.excel-encabezado p {
+  margin: 0;
+  font-size: 15px;
+  color: #64748b;
+}
+
+.excel-panel {
+  background: #ffffff;
+  border: 1px solid #e0e6eb;
+  border-radius: 12px;
+  padding: 32px;
+  box-shadow: 0 3px 12px rgba(25, 67, 91, 0.04);
+}
+
+.excel-zona {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 320px;
+  padding: 35px 20px;
+  border: 2px dashed #bdcdd8;
+  border-radius: 12px;
+  background: #fafcfd;
+  text-align: center;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.excel-zona.excel-arrastrando {
+  background: #e8f6fc;
+  border-color: #0086bc;
+}
+
+.excel-icono-carga {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 85px;
+  height: 85px;
+  background: #e8f4fa;
+  color: #0086bc;
+  border-radius: 50%;
+  margin-bottom: 20px;
+}
+
+.excel-icono-carga svg {
+  width: 44px;
+  height: 44px;
+}
+
+.excel-zona h3 {
+  margin: 0 0 10px;
+  font-size: 21px;
+  color: #19435b;
+  font-weight: 600;
+}
+
+.excel-zona p {
+  margin: 0 0 24px;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.excel-contenedor .excel-boton-seleccionar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #0086bc;
+  color: #ffffff;
+  border: none;
+  border-radius: 7px;
+  padding: 13px 22px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.excel-contenedor .excel-boton-seleccionar:hover:not(:disabled) {
+  background: #006e9c;
+}
+
+.excel-boton-seleccionar svg {
+  width: 19px;
+  height: 19px;
+}
+
+.excel-formato {
+  margin-top: 20px;
+  font-size: 12px;
+  color: #8493a0;
+}
+
+.excel-archivo {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-top: 18px;
+  padding: 15px;
+  background: #f0f8f3;
+  border: 1px solid #d1e7d8;
+  border-radius: 8px;
+}
+
+.excel-icono-archivo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 48px;
+  flex-shrink: 0;
+  background: #20884b;
+  border-radius: 5px;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.excel-archivo-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 5px;
+}
+
+.excel-archivo-info strong {
+  font-size: 14px;
+  color: #234a35;
+  overflow-wrap: anywhere;
+}
+
+.excel-archivo-info span {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.excel-contenedor .excel-eliminar {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 25px;
+  cursor: pointer;
+  padding: 5px 10px;
+}
+
+.excel-contenedor .excel-eliminar:hover:not(:disabled) {
+  background: #fbe9e9;
+  color: #d32f2f;
+}
+
+.excel-configuracion {
+  margin-top: 25px;
+  padding-top: 25px;
+  border-top: 1px solid #e5e9ed;
+}
+
+.excel-campo {
+  margin-bottom: 24px;
+}
+
+.excel-campo label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: #19435b;
+  font-weight: 600;
+}
+
+.excel-campo input[type="date"] {
+  width: 100%;
+  max-width: 350px;
+  padding: 12px;
+  border: 1px solid #d1dae2;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #334155;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.excel-campo input[type="date"]:focus {
+  outline: 2px solid #b8e4f6;
+  border-color: #0086bc;
+}
+
+.excel-campo .excel-casilla {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.excel-casilla input {
+  width: 18px;
+  height: 18px;
+  accent-color: #0086bc;
+}
+
+.excel-ayuda {
+  margin: 7px 0 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.excel-contenedor .excel-boton-procesar {
+  width: 100%;
+  padding: 14px 20px;
+  border: none;
+  border-radius: 7px;
+  background: #0086bc;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.excel-contenedor .excel-boton-procesar:hover:not(:disabled) {
+  background: #006e9c;
+}
+
+.excel-contenedor button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.excel-estado {
+  margin-top: 22px;
+  padding: 16px;
+  background: #edf6fb;
+  border-left: 4px solid #0086bc;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.excel-estado p {
+  margin: 0;
+}
+
+.excel-estado.excel-listo {
+  background: #edf8ef;
+  color: #237343;
+  border-left-color: #28a745;
+}
+
+.excel-estado.excel-error {
+  background: #fff0f0;
+  color: #b42318;
+  border-left-color: #dc3545;
+}
+
+.excel-progreso {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.excel-progreso progress {
+  width: 100%;
+  accent-color: #0086bc;
+}
+
+.excel-progreso span {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .excel-contenedor {
+    margin: 15px auto;
+  }
+
+  .excel-panel {
+    padding: 16px;
+  }
+
+  .excel-encabezado h2 {
+    font-size: 23px;
+  }
+
+  .excel-zona {
+    min-height: 280px;
+    padding: 25px 15px;
+  }
+
+  .excel-zona h3 {
+    font-size: 18px;
+  }
+
+  .excel-campo input[type="date"] {
+    max-width: 100%;
+  }
+}
