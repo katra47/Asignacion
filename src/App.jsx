@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { configurado } from './api'
 import Header from './header/Header'
 import CargarExcel from './CargarExcel'
@@ -6,18 +6,46 @@ import Evolutivo from './evolutivo/Evolutivo'
 import HistoricoEvolutivo from './evolutivo/HistoricoEvolutivo'
 import DetalleIndicador from './evolutivo/DetalleIndicador'
 
-export default function App() {
-  const [pestana, setPestana] = useState('cargar')
-  const [detalle, setDetalle] = useState(null)
+const rutas = { cargar: '/cargar-excel', historico: '/evolutivo', historicoEvolutivo: '/historico', detalleIndicador: '/evolutivo/detalle' }
+function leerRuta() {
+  const ruta = window.location.pathname.replace(/\/+$/, '').toLowerCase() || '/'
+  if (ruta === '/evolutivo') return 'historico'
+  if (ruta === '/historico' || ruta === '/evolutivo/historico') return 'historicoEvolutivo'
+  if (ruta === '/evolutivo/detalle') return window.history.state?.detalle ? 'detalleIndicador' : 'historico'
+  return 'cargar'
+}
 
-  function cambiarPestana(nuevaPestana) {
+export default function App() {
+  const [pestana, setPestana] = useState(leerRuta)
+  const [detalle, setDetalle] = useState(() => window.history.state?.detalle ?? null)
+
+  useEffect(() => {
+    const sincronizar = () => {
+      const nueva = leerRuta()
+      setPestana(nueva)
+      setDetalle(window.history.state?.detalle ?? null)
+      if (window.location.pathname === rutas.detalleIndicador && nueva !== 'detalleIndicador') {
+        window.history.replaceState(null, '', rutas.historico)
+      }
+    }
+    sincronizar()
+    window.addEventListener('popstate', sincronizar)
+    return () => window.removeEventListener('popstate', sincronizar)
+  }, [])
+
+  function cambiarPestana(nuevaPestana, indicador = null) {
+    const ruta = rutas[nuevaPestana]
+    if (!ruta) return
+    const estado = indicador ? { detalle: indicador } : null
+    if (window.location.pathname !== ruta) window.history.pushState(estado, '', ruta)
+    else window.history.replaceState(estado, '', ruta)
+    setDetalle(indicador)
     setPestana(nuevaPestana)
     window.scrollTo(0, 0)
   }
 
   function verDetalle(indicador) {
-    setDetalle(indicador)
-    cambiarPestana('detalleIndicador')
+    cambiarPestana('detalleIndicador', indicador)
   }
 
   // Las pantallas que cuelgan del Evolutivo mantienen resaltada esa opción del menú.
