@@ -247,3 +247,51 @@
 }
 .det-contenedor,.det-tabla-contenedor,.det-dato,.det-verificacion{box-sizing:border-box;max-width:100%}.det-encabezado>div{min-width:0;overflow-wrap:anywhere}.det-tabla-contenedor{overscroll-behavior-inline:contain}.det-verificacion{overflow-wrap:anywhere}
 @media(max-width:700px){.det-encabezado{gap:12px}.det-encabezado .det-boton{width:100%;box-sizing:border-box}.det-contenedor .det-boton{min-height:44px}.det-dato{flex:1 1 calc(50% - 6px);min-width:0;padding:10px}.det-verificacion{flex:1 1 100%;min-width:0}.det-buscar{width:100%;font-size:16px;min-height:44px}.det-paginacion{gap:8px}.det-paginacion span{text-align:center;flex-basis:100%;order:-1}.det-tabla th,.det-tabla td{padding:8px 10px}}
+
+
+/* Explicación del cálculo: desplegable compacto */
+.det-explicacion {
+  margin: 0 0 16px;
+  border: 1px solid #d6e1e8;
+  border-radius: 8px;
+  background: #fff;
+  color: #163f54;
+}
+.det-explicacion summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 15px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 14px;
+  font-weight: 700;
+}
+.det-explicacion summary::-webkit-details-marker { display: none; }
+.det-explicacion summary:hover { background: #f4f9fb; }
+.det-explicacion-icon { color: #2476ad; font-size: 19px; transition: transform .2s; }
+.det-explicacion[open] .det-explicacion-icon { transform: rotate(180deg); }
+.det-explicacion-contenido {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+  padding: 2px 15px 15px;
+  border-top: 1px solid #e5edf1;
+}
+.det-explicacion-contenido section { min-width: 0; padding-top: 10px; }
+.det-explicacion-contenido h3 { margin: 0 0 5px; color: #163f54; font-size: 12px; }
+.det-explicacion-contenido p { margin: 0; color: #475569; font-size: 13px; line-height: 1.55; }
+.det-explicacion-contenido .det-formula {
+  grid-column: 1 / -1;
+  padding: 11px 12px;
+  border-radius: 6px;
+  background: #f0f7fa;
+}
+.det-explicacion-contenido .det-formula p { color: #163f54; font-weight: 600; }
+.det-explicacion-nota { grid-column: 1 / -1; color: #64748b !important; font-size: 11px !important; }
+@media (max-width: 700px) {
+  .det-explicacion-contenido { grid-template-columns: 1fr; gap: 8px; }
+  .det-explicacion-contenido .det-formula, .det-explicacion-nota { grid-column: auto; }
+  .det-explicacion summary { min-height: 44px; }
+}
